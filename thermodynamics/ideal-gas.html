@@ -1,0 +1,3276 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>理想気体・熱力学総合シミュレーター</title>
+
+<style>
+:root {
+  --bg: #080f1c;
+  --panel: #132137;
+  --border: #30435e;
+  --text: #edf5ff;
+  --muted: #a9bfd8;
+  --blue: #38bdf8;
+  --orange: #fb923c;
+  --green: #4ade80;
+  --purple: #c084fc;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: "Meiryo", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+}
+
+header {
+  padding: 22px 16px;
+  text-align: center;
+  background: #14253d;
+  border-bottom: 1px solid var(--border);
+}
+
+header h1 {
+  margin: 0 0 8px;
+  font-size: clamp(18px, 3vw, 29px);
+}
+
+header p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: 290px minmax(0, 1fr);
+  gap: 14px;
+  padding: 14px;
+  max-width: 1700px;
+  margin: auto;
+}
+
+.panel {
+  padding: 15px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  min-width: 0;
+}
+
+h2 {
+  margin: 0 0 14px;
+  font-size: 16px;
+  color: #7dd3fc;
+}
+
+.control {
+  margin-bottom: 12px;
+}
+
+.control label {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: 12px;
+}
+
+.value {
+  color: #7dd3fc;
+  font-weight: bold;
+}
+
+input[type=number],
+select {
+  width: 100%;
+  padding: 8px;
+  color: white;
+  background: #0a1527;
+  border: 1px solid #49617e;
+  border-radius: 6px;
+  font-size: 13px;
+}
+
+input[type=range] {
+  width: 100%;
+  accent-color: var(--blue);
+  cursor: pointer;
+}
+
+input[type=color] {
+  width: 100%;
+  height: 32px;
+  border: none;
+  background: transparent;
+}
+
+input[type=checkbox] {
+  accent-color: var(--blue);
+}
+
+input:disabled,
+select:disabled {
+  opacity: .45;
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  margin: 10px 0;
+}
+
+.buttons {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+button {
+  flex: 1;
+  padding: 10px 7px;
+  border: none;
+  border-radius: 7px;
+  color: white;
+  background: #087ea4;
+  font-size: 12px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+button:hover {
+  filter: brightness(1.2);
+}
+
+button:disabled {
+  opacity: .4;
+  cursor: default;
+}
+
+button.secondary {
+  background: #42536b;
+}
+
+button.orange {
+  background: #b45309;
+}
+
+.full {
+  width: 100%;
+}
+
+hr {
+  border: none;
+  border-top: 1px solid var(--border);
+  margin: 18px 0;
+}
+
+.note {
+  font-size: 11px;
+  line-height: 1.8;
+  color: var(--muted);
+}
+
+.stage {
+  position: relative;
+  background: radial-gradient(
+    ellipse at center, #1a304d, #060b13 78%
+  );
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+#scene {
+  display: block;
+  width: 100%;
+  height: 480px;
+  cursor: grab;
+  touch-action: none;
+}
+
+.overlay {
+  position: absolute;
+  top: 13px;
+  left: 13px;
+  right: 13px;
+  pointer-events: none;
+  font-size: 12px;
+  line-height: 1.8;
+}
+
+#modeTitle {
+  font-size: 17px;
+  color: #7dd3fc;
+  font-weight: bold;
+}
+
+#heatStatus {
+  position: absolute;
+  bottom: 14px;
+  right: 14px;
+  padding: 8px 12px;
+  background: #07101dcc;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 12px;
+  pointer-events: none;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.stat {
+  min-width: 0;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 12px;
+}
+
+.stat small {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.stat strong {
+  display: block;
+  margin-top: 7px;
+  font-size: clamp(12px, 1.6vw, 19px);
+  color: #7dd3fc;
+  overflow-wrap: anywhere;
+}
+
+.stat span {
+  display: block;
+  margin-top: 4px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.graphs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.graph {
+  display: block;
+  width: 100%;
+  height: 260px;
+}
+
+#energyGraph {
+  height: 240px;
+}
+
+#histogram {
+  height: 270px;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 11px;
+  margin-bottom: 6px;
+  color: var(--muted);
+}
+
+.formula {
+  background: #091628;
+  padding: 13px;
+  border-radius: 8px;
+  text-align: center;
+  font-size: 19px;
+  color: white;
+  margin: 10px 0;
+}
+
+.explanation {
+  line-height: 1.8;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.progress {
+  height: 8px;
+  background: #09111f;
+  border-radius: 10px;
+  overflow: hidden;
+  margin: 10px 0;
+}
+
+#progressBar {
+  height: 100%;
+  width: 0;
+  background: #38bdf8;
+}
+
+.speedGradient {
+  height: 7px;
+  background: linear-gradient(
+    90deg, #2563ff, #00ddff, #52ff65,
+    #ffff00, #ff3838
+  );
+  border-radius: 5px;
+}
+
+.speedLegend {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 4px;
+}
+
+@media(max-width: 1050px) {
+  .stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .graphs {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media(max-width: 720px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+  .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #scene {
+    height: 400px;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>理想気体・熱力学総合シミュレーター</h1>
+  <p>
+    分子運動論 ／ 状態方程式 ／ 熱力学第一法則 ／
+    断熱・等温・定積・定圧変化
+  </p>
+</header>
+
+<div class="layout">
+
+<!-- ==============================
+     操作パネル
+============================== -->
+
+<aside class="panel">
+
+  <h2>① 初期状態の設定</h2>
+
+  <div class="control">
+    <label>
+      分子数 N
+      <span class="value" id="numberLabel"></span>
+    </label>
+    <input id="number" type="range"
+      min="10" max="500" step="10" value="150">
+  </div>
+
+  <div class="control">
+    <label>初期温度 T₀〔K〕</label>
+    <input id="initialT" type="number"
+      min="1" max="2000" value="300">
+  </div>
+
+  <div class="control">
+    <label>初期体積 V₀〔nm³〕</label>
+    <input id="initialV" type="number"
+      min="1" max="1000" value="125">
+  </div>
+
+  <div class="control">
+    <label>気体の種類</label>
+    <select id="gas">
+      <option value="4.0026">ヘリウム He</option>
+      <option value="20.1797">ネオン Ne</option>
+      <option value="39.948" selected>アルゴン Ar</option>
+      <option value="83.798">クリプトン Kr</option>
+      <option value="131.293">キセノン Xe</option>
+      <option value="custom">自由設定</option>
+    </select>
+  </div>
+
+  <div class="control">
+    <label>分子量（相対質量）</label>
+    <input id="mass" type="number"
+      min="1" max="200" step="0.001" value="39.948">
+  </div>
+
+  <button id="apply" class="full">
+    初期状態を設定
+  </button>
+
+  <hr>
+
+  <h2>② 容器の設定</h2>
+
+  <div class="control">
+    <label>容器の形状</label>
+    <select id="shape">
+      <option value="piston">可動式ピストン</option>
+      <option value="cube">立方体</option>
+      <option value="sphere">球</option>
+    </select>
+  </div>
+
+  <div class="control">
+    <label>容器の色</label>
+    <select id="containerColor">
+      <option value="#d1d5db">無色</option>
+      <option value="#38bdf8" selected>青色</option>
+      <option value="#ef4444">赤色</option>
+      <option value="#22c55e">緑色</option>
+      <option value="#eab308">黄色</option>
+      <option value="#c084fc">紫色</option>
+      <option value="custom">自由設定</option>
+    </select>
+  </div>
+
+  <div class="control">
+    <input type="color" id="customColor" value="#38bdf8">
+  </div>
+
+  <div class="control">
+    <label>
+      容器の不透明度
+      <span id="opacityLabel" class="value"></span>
+    </label>
+    <input id="opacity" type="range"
+      min="0" max="35" value="8">
+  </div>
+
+  <hr>
+
+  <h2>③ 熱力学的状態変化</h2>
+
+  <div class="control">
+    <label>状態変化の種類</label>
+    <select id="process">
+      <option value="adiabatic">断熱変化（Q = 0）</option>
+      <option value="isothermal">等温変化（T 一定）</option>
+      <option value="isochoric">定積変化（V 一定）</option>
+      <option value="isobaric">定圧変化（P 一定）</option>
+    </select>
+  </div>
+
+  <div class="control">
+    <label id="targetLabel">目標体積〔nm³〕</label>
+    <input id="target" type="number"
+      min="0.25" step="any" value="250">
+  </div>
+
+  <div class="buttons">
+    <button id="half" class="secondary">0.5倍</button>
+    <button id="double" class="secondary">2倍</button>
+    <button id="triple" class="secondary">3倍</button>
+  </div>
+
+  <p id="targetNote" class="note"></p>
+
+  <div class="control">
+    <label>
+      状態変化にかける時間
+      <span id="durationLabel" class="value"></span>
+    </label>
+    <input id="duration" type="range"
+      min="2" max="20" value="8">
+  </div>
+
+  <div class="buttons">
+    <button id="start" class="orange">状態変化開始</button>
+    <button id="processPause" class="secondary">一時停止</button>
+  </div>
+
+  <div class="progress">
+    <div id="progressBar"></div>
+  </div>
+
+  <div id="progressText" class="note">進行度：0%</div>
+
+  <div class="control">
+    <label>
+      手動で変化させる
+      <span id="manualLabel" class="value">0%</span>
+    </label>
+    <input id="manual" type="range"
+      min="0" max="1000" value="0">
+  </div>
+
+  <button id="returnInitial" class="full secondary">
+    同じ初期状態に戻す
+  </button>
+
+  <label class="check">
+    <input id="compare" type="checkbox" checked>
+    P-Vグラフに4変化を比較表示
+  </label>
+
+  <p class="note">
+    断熱・等温・定圧変化を観察するときは、
+    可動式ピストンがおすすめです。
+    初期状態から目標状態までの準静的変化を表示します。
+  </p>
+
+  <hr>
+
+  <h2>④ 分子の表示設定</h2>
+
+  <div class="control">
+    <label>
+      分子の表示サイズ
+      <span id="sizeLabel" class="value"></span>
+    </label>
+    <input id="particleSize" type="range"
+      min="1" max="7" step="0.5" value="3">
+  </div>
+
+  <div class="control">
+    <label>分子の色</label>
+    <select id="particleColor">
+      <option value="speed">速さに応じた色分け</option>
+      <option value="#ffffff">白色</option>
+      <option value="#38bdf8">青色</option>
+      <option value="#fb7185">赤色</option>
+      <option value="#facc15">黄色</option>
+    </select>
+  </div>
+
+  <div class="control">
+    <label>
+      分子アニメーション速度
+      <span id="speedLabel" class="value"></span>
+    </label>
+    <input id="speed" type="range"
+      min="0.1" max="4" step="0.1" value="1">
+  </div>
+
+  <div class="control">
+    <label>
+      拡大率
+      <span id="zoomLabel" class="value"></span>
+    </label>
+    <input id="zoom" type="range"
+      min="0.5" max="2" step="0.1" value="1">
+  </div>
+
+  <label class="check">
+    <input id="rotate" type="checkbox" checked>
+    容器を自動回転
+  </label>
+
+  <label class="check">
+    <input id="trail" type="checkbox">
+    分子の軌跡を表示（最大20個）
+  </label>
+
+  <label class="check">
+    <input id="vector" type="checkbox">
+    速度ベクトルを表示（最大20個）
+  </label>
+
+  <label class="check">
+    <input id="track" type="checkbox">
+    特定の1分子を強調表示
+  </label>
+
+  <div class="buttons">
+    <button id="pause">全体停止</button>
+    <button id="reset" class="secondary">完全初期化</button>
+  </div>
+
+</aside>
+
+<!-- ==============================
+     メイン画面
+============================== -->
+
+<main>
+
+  <div class="stage">
+
+    <canvas id="scene"></canvas>
+
+    <div class="overlay">
+      <div id="modeTitle"></div>
+      <div id="sceneInfo"></div>
+      <div id="motionInfo"></div>
+      <div style="color:#8ba5bf;">
+        マウスドラッグ：視点変更
+      </div>
+    </div>
+
+    <div id="heatStatus">初期状態</div>
+
+  </div>
+
+  <!-- 物理量 -->
+
+  <div class="stats">
+
+    <div class="stat">
+      <small>絶対温度 T</small>
+      <strong id="temperature"></strong>
+      <span id="temperatureRatio"></span>
+    </div>
+
+    <div class="stat">
+      <small>圧力 P（理論値）</small>
+      <strong id="pressure"></strong>
+      <span id="pressureRatio"></span>
+    </div>
+
+    <div class="stat">
+      <small>体積 V</small>
+      <strong id="volume"></strong>
+      <span id="volumeRatio"></span>
+    </div>
+
+    <div class="stat">
+      <small>内部エネルギー U</small>
+      <strong id="energy"></strong>
+      <span id="energyRatio"></span>
+    </div>
+
+    <div class="stat">
+      <small>受け取った熱量 Q</small>
+      <strong id="heat"></strong>
+      <span>吸熱：正 ／ 放熱：負</span>
+    </div>
+
+    <div class="stat">
+      <small>気体がした仕事 W</small>
+      <strong id="work"></strong>
+      <span>膨張：正 ／ 圧縮：負</span>
+    </div>
+
+    <div class="stat">
+      <small>内部エネルギー変化 ΔU</small>
+      <strong id="deltaU"></strong>
+      <span>増加：正 ／ 減少：負</span>
+    </div>
+
+    <div class="stat">
+      <small>1分子あたりの平均運動エネルギー</small>
+      <strong id="kinetic"></strong>
+    </div>
+
+    <div class="stat">
+      <small>二乗平均平方根速さ</small>
+      <strong id="rms"></strong>
+    </div>
+
+    <div class="stat">
+      <small>分子の平均の速さ（標本）</small>
+      <strong id="meanSpeed"></strong>
+    </div>
+
+    <div class="stat">
+      <small>物質量 n</small>
+      <strong id="moles"></strong>
+    </div>
+
+    <div class="stat">
+      <small>壁面との累積衝突回数</small>
+      <strong id="collisions"></strong>
+    </div>
+
+  </div>
+
+  <!-- P-Vグラフ・エネルギー収支 -->
+
+  <div class="graphs">
+
+    <section class="panel">
+
+      <h2>P-Vグラフ（圧力－体積）</h2>
+
+      <div class="legend">
+        <span style="color:#fb923c;">━ 断熱</span>
+        <span style="color:#38bdf8;">━ 等温</span>
+        <span style="color:#c084fc;">━ 定積</span>
+        <span style="color:#4ade80;">━ 定圧</span>
+      </div>
+
+      <canvas id="pvGraph" class="graph"></canvas>
+
+      <p class="note">
+        選択した状態変化の実線下の着色部分は、
+        気体がする仕事 ∫P dV に対応します。
+        破線は同一初期状態を通る比較用の経路です。
+      </p>
+
+    </section>
+
+    <section class="panel">
+
+      <h2>熱力学第一法則・エネルギー収支</h2>
+
+      <div class="formula">Q = ΔU + W</div>
+
+      <canvas id="energyGraph" class="graph"></canvas>
+
+      <p class="note">
+        正の値は上向き、負の値は下向きに表示します。
+        エネルギーの単位は J です。
+      </p>
+
+    </section>
+
+  </div>
+
+  <!-- その他のグラフ -->
+
+  <div class="graphs">
+
+    <section class="panel">
+
+      <h2>V-Tグラフ（体積－温度）</h2>
+
+      <canvas id="vtGraph" class="graph"></canvas>
+
+      <p class="note">
+        横軸は絶対温度〔K〕、縦軸は体積〔nm³〕。
+        定圧変化では体積と絶対温度が比例します。
+      </p>
+
+    </section>
+
+    <section class="panel">
+
+      <h2>P-Tグラフ（圧力－温度）</h2>
+
+      <canvas id="ptGraph" class="graph"></canvas>
+
+      <p class="note">
+        横軸は絶対温度〔K〕、縦軸は圧力〔MPa〕。
+        定積変化では圧力と絶対温度が比例します。
+      </p>
+
+    </section>
+
+  </div>
+
+  <section class="panel" style="margin-bottom:12px;">
+
+    <h2>分子の速さの分布</h2>
+
+    <div class="speedGradient"></div>
+
+    <div class="speedLegend">
+      <span>0 m/s</span>
+      <span id="colorSpeedMax"></span>
+    </div>
+
+    <canvas id="histogram" class="graph"></canvas>
+
+    <div class="legend">
+      <span style="color:#38bdf8;">
+        ■ 現在の分子の分布
+      </span>
+      <span style="color:#fb923c;">
+        ━ 現在の理論分布
+      </span>
+      <span style="color:#a9bfd8;">
+        ┄ 初期状態の理論分布
+      </span>
+    </div>
+
+  </section>
+
+  <section class="panel">
+
+    <h2>現在の状態変化の解説</h2>
+
+    <div id="processFormula" class="formula"></div>
+
+    <div id="processExplanation" class="explanation"></div>
+
+    <hr>
+
+    <h2>モデルの前提条件</h2>
+
+    <div class="note">
+      ・単原子分子理想気体を扱います。<br>
+      ・比熱比 γ = 5/3 とします。<br>
+      ・分子間力および分子同士の衝突は無視します。<br>
+      ・状態変化は準静的な理論式に従います。<br>
+      ・分子速度は各時点の温度に対応するよう調整します。<br>
+      ・圧力は状態方程式による理論値です。<br>
+      ・熱量と仕事は初期状態からの累積値です。<br>
+      ・状態変化の所要時間は観察用の時間です。<br>
+      ・分子の表示半径は実際の原子半径とは異なります。
+    </div>
+
+  </section>
+
+</main>
+</div>
+
+<script>
+"use strict";
+
+// ======================================
+// 1. 物理定数・変数
+// ======================================
+
+const kB = 1.380649e-23;
+const NA = 6.02214076e23;
+const gamma = 5 / 3;
+
+const $ = id => document.getElementById(id);
+
+const canvas = $("scene");
+const ctx = canvas.getContext("2d");
+
+const graphIds = [
+  "pvGraph",
+  "vtGraph",
+  "ptGraph",
+  "energyGraph",
+  "histogram"
+];
+
+const colors = {
+  adiabatic: "#fb923c",
+  isothermal: "#38bdf8",
+  isochoric: "#c084fc",
+  isobaric: "#4ade80"
+};
+
+const names = {
+  adiabatic: "断熱変化",
+  isothermal: "等温変化",
+  isochoric: "定積変化",
+  isobaric: "定圧変化"
+};
+
+let N = 150;
+let T0 = 300;
+let V0 = 125;
+let M = 39.948;
+
+let P0 = 0;
+let U0 = 0;
+let mass = 0;
+let rms0 = 0;
+
+let T = T0;
+let V = V0;
+let P = 0;
+let U = 0;
+let Q = 0;
+let W = 0;
+let dU = 0;
+
+let mode = "adiabatic";
+let shape = "piston";
+let target = 250;
+
+let progress = 0;
+let processRunning = false;
+let running = true;
+
+let particles = [];
+let collisionCount = 0;
+let molecularTime = 0;
+
+let angleX = 0.22;
+let angleY = 0.55;
+
+let dragging = false;
+let mouseX = 0;
+let mouseY = 0;
+
+let screenW = 0;
+let screenH = 0;
+let scale = 1;
+
+let lastTime = performance.now();
+let lastUI = 0;
+
+let initialGeometry;
+
+// ======================================
+// 2. 補助関数
+// ======================================
+
+function clamp(x, min, max) {
+  return Math.max(min, Math.min(max, x));
+}
+
+function magnitude(x, y, z) {
+  return Math.hypot(x, y, z);
+}
+
+function gaussian() {
+
+  const a = Math.max(Math.random(), 1e-12);
+  const b = Math.random();
+
+  return Math.sqrt(-2 * Math.log(a))
+    * Math.cos(2 * Math.PI * b);
+}
+
+function readNumber(id, fallback, min, max) {
+
+  const raw = $(id).value;
+
+  let value = raw === "" ? fallback : Number(raw);
+
+  if (!Number.isFinite(value)) {
+    value = fallback;
+  }
+
+  value = clamp(value, min, max);
+  $(id).value = value;
+
+  return value;
+}
+
+function scientific(value, digits = 3) {
+
+  if (Math.abs(value) < 1e-30) return "0";
+
+  const [mantissa, exponent] =
+    value.toExponential(digits - 1).split("e");
+
+  const chars = {
+    "-":"⁻", "0":"⁰", "1":"¹", "2":"²",
+    "3":"³", "4":"⁴", "5":"⁵", "6":"⁶",
+    "7":"⁷", "8":"⁸", "9":"⁹"
+  };
+
+  const exp = String(Number(exponent))
+    .split("")
+    .map(x => chars[x])
+    .join("");
+
+  return mantissa + " × 10" + exp;
+}
+
+function signed(value) {
+
+  if (Math.abs(value) < U0 * 1e-12) {
+    return "0";
+  }
+
+  return (value > 0 ? "+" : "") + scientific(value);
+}
+
+function hexRGBA(hex, alpha) {
+
+  const r = parseInt(hex.slice(1, 3), 16);
+  const g = parseInt(hex.slice(3, 5), 16);
+  const b = parseInt(hex.slice(5, 7), 16);
+
+  return `rgba(${r},${g},${b},${alpha})`;
+}
+
+function containerColor() {
+
+  return $("containerColor").value === "custom"
+    ? $("customColor").value
+    : $("containerColor").value;
+}
+
+function isTemperatureProcess() {
+
+  return mode === "isochoric" ||
+         mode === "isobaric";
+}
+
+// ======================================
+// 3. 熱力学的状態の厳密な計算
+// ======================================
+
+function stateAt(fraction, selectedMode = mode,
+                 end = target) {
+
+  const f = clamp(fraction, 0, 1);
+
+  let newT = T0;
+  let newV = V0;
+  let newW = 0;
+  let newQ = 0;
+
+  if (selectedMode === "adiabatic") {
+
+    // TV^(γ-1) = 一定
+
+    newV = V0 + (end - V0) * f;
+
+    newT = T0 * Math.pow(
+      V0 / newV, gamma - 1
+    );
+
+    newW = 1.5 * N * kB * (T0 - newT);
+
+    newQ = 0;
+
+  } else if (selectedMode === "isothermal") {
+
+    // PV = 一定
+
+    newV = V0 + (end - V0) * f;
+    newT = T0;
+
+    newW = N * kB * T0
+      * Math.log(newV / V0);
+
+    newQ = newW;
+
+  } else if (selectedMode === "isochoric") {
+
+    // V = 一定
+
+    newV = V0;
+    newT = T0 + (end - T0) * f;
+
+    newW = 0;
+
+    newQ = 1.5 * N * kB * (newT - T0);
+
+  } else if (selectedMode === "isobaric") {
+
+    // P = 一定
+
+    newT = T0 + (end - T0) * f;
+
+    newV = V0 * newT / T0;
+
+    newW = P0 * (newV - V0) * 1e-27;
+
+    newQ = 2.5 * N * kB * (newT - T0);
+  }
+
+  const newP = N * kB * newT / (newV * 1e-27);
+  const newU = 1.5 * N * kB * newT;
+  const newDU = 1.5 * N * kB * (newT - T0);
+
+  return {
+    T: newT,
+    V: newV,
+    P: newP,
+    U: newU,
+    Q: newQ,
+    W: newW,
+    dU: newDU
+  };
+}
+
+// ======================================
+// 4. 容器の3次元形状
+// ======================================
+
+function geometry(volume) {
+
+  const side = Math.cbrt(V0);
+
+  if (shape === "piston") {
+
+    // 底面積を一定にして高さだけ変更
+    const h = volume / (side * side);
+
+    return {
+      x: side / 2,
+      y: h / 2,
+      z: side / 2,
+      h: h
+    };
+  }
+
+  if (shape === "cube") {
+
+    const a = Math.cbrt(volume) / 2;
+
+    return {
+      x: a,
+      y: a,
+      z: a,
+      h: a * 2
+    };
+  }
+
+  const r = Math.cbrt(
+    3 * volume / (4 * Math.PI)
+  );
+
+  return {
+    x: r,
+    y: r,
+    z: r,
+    r: r,
+    h: r * 2
+  };
+}
+
+function randomPosition(g) {
+
+  if (shape !== "sphere") {
+
+    return {
+      x: (Math.random() * 2 - 1) * g.x,
+      y: (Math.random() * 2 - 1) * g.y,
+      z: (Math.random() * 2 - 1) * g.z
+    };
+  }
+
+  const c = Math.random() * 2 - 1;
+  const phi = Math.random() * 2 * Math.PI;
+  const r = g.r * Math.cbrt(Math.random());
+
+  return {
+    x: r * Math.sqrt(1-c*c) * Math.cos(phi),
+    y: r * Math.sqrt(1-c*c) * Math.sin(phi),
+    z: r * c
+  };
+}
+
+// ======================================
+// 5. 分子の初期化
+// ======================================
+
+function createParticles() {
+
+  particles = [];
+
+  const g = geometry(V0);
+
+  const sigma = Math.sqrt(kB * T0 / mass);
+
+  let sumV2 = 0;
+
+  for (let i = 0; i < N; i++) {
+
+    const position = randomPosition(g);
+
+    const vx = gaussian() * sigma;
+    const vy = gaussian() * sigma;
+    const vz = gaussian() * sigma;
+
+    sumV2 += vx*vx + vy*vy + vz*vz;
+
+    particles.push({
+      ...position,
+      vx, vy, vz,
+      history: [],
+      initial: null
+    });
+  }
+
+  // 初期の平均運動エネルギーを
+  // 設定温度に正確に一致させる
+
+  const correction =
+    rms0 / Math.sqrt(sumV2 / N);
+
+  for (const p of particles) {
+
+    p.vx *= correction;
+    p.vy *= correction;
+    p.vz *= correction;
+
+    p.initial = {
+      x: p.x,
+      y: p.y,
+      z: p.z,
+      vx: p.vx,
+      vy: p.vy,
+      vz: p.vz
+    };
+  }
+}
+
+function restoreParticles() {
+
+  for (const p of particles) {
+
+    Object.assign(p, p.initial);
+    p.history = [];
+  }
+
+  collisionCount = 0;
+  molecularTime = 0;
+}
+
+// ======================================
+// 6. 初期状態を設定
+// ======================================
+
+function initialize() {
+
+  N = Math.round(
+    readNumber("number", 150, 10, 500)
+  );
+
+  T0 = readNumber("initialT", 300, 1, 2000);
+  V0 = readNumber("initialV", 125, 1, 1000);
+  M = readNumber("mass", 39.948, 1, 200);
+
+  mass = M / 1000 / NA;
+
+  P0 = N * kB * T0 / (V0 * 1e-27);
+
+  U0 = 1.5 * N * kB * T0;
+
+  rms0 = Math.sqrt(3 * kB * T0 / mass);
+
+  shape = $("shape").value;
+  mode = $("process").value;
+
+  T = T0;
+  V = V0;
+  P = P0;
+  U = U0;
+
+  Q = 0;
+  W = 0;
+  dU = 0;
+
+  progress = 0;
+  processRunning = false;
+
+  initialGeometry = geometry(V0);
+
+  createParticles();
+
+  collisionCount = 0;
+  molecularTime = 0;
+
+  configureTarget(true);
+
+  updateLabels();
+  updateUI();
+}
+
+// ======================================
+// 7. 目標状態の設定
+// ======================================
+
+function configureTarget(resetTarget) {
+
+  const temperatureMode = isTemperatureProcess();
+
+  const base = temperatureMode ? T0 : V0;
+
+  $("targetLabel").textContent =
+    temperatureMode
+    ? "目標温度〔K〕"
+    : "目標体積〔nm³〕";
+
+  $("target").min = base * 0.25;
+  $("target").max = base * 4;
+
+  if (resetTarget) {
+    $("target").value = Number((base * 2).toPrecision(7));
+  }
+
+  target = readNumber(
+    "target",
+    base * 2,
+    base * 0.25,
+    base * 4
+  );
+
+  $("targetNote").textContent =
+    "設定範囲：" +
+    Number((base * 0.25).toPrecision(4)) +
+    " ～ " +
+    Number((base * 4).toPrecision(4)) +
+    (temperatureMode ? " K" : " nm³");
+}
+
+function prepareProcess() {
+
+  returnToInitial();
+  configureTarget(false);
+}
+
+function returnToInitial() {
+
+  processRunning = false;
+  progress = 0;
+
+  T = T0;
+  V = V0;
+  P = P0;
+  U = U0;
+
+  Q = 0;
+  W = 0;
+  dU = 0;
+
+  restoreParticles();
+
+  updateUI();
+}
+
+// ======================================
+// 8. 状態変化を分子運動に反映
+// ======================================
+
+function applyState(fraction) {
+
+  const oldGeometry = geometry(V);
+  const oldT = T;
+
+  const state = stateAt(fraction);
+
+  const newGeometry = geometry(state.V);
+
+  // 容器変化に合わせて位置を調整
+  const sx = newGeometry.x / oldGeometry.x;
+  const sy = newGeometry.y / oldGeometry.y;
+  const sz = newGeometry.z / oldGeometry.z;
+
+  // v_rms ∝ √T
+  const velocityScale = Math.sqrt(state.T / oldT);
+
+  for (const p of particles) {
+
+    p.x *= sx;
+    p.y *= sy;
+    p.z *= sz;
+
+    p.vx *= velocityScale;
+    p.vy *= velocityScale;
+    p.vz *= velocityScale;
+
+    // 体積変化時の軌跡も座標変換
+    for (const point of p.history) {
+      point.x *= sx;
+      point.y *= sy;
+      point.z *= sz;
+    }
+  }
+
+  T = state.T;
+  V = state.V;
+  P = state.P;
+  U = state.U;
+
+  Q = state.Q;
+  W = state.W;
+  dU = state.dU;
+
+  progress = clamp(fraction, 0, 1);
+}
+
+// ======================================
+// 9. 壁面との弾性衝突
+// ======================================
+
+function moveBox(p, dt, g) {
+
+  const axes = [
+    ["x", "vx", g.x],
+    ["y", "vy", g.y],
+    ["z", "vz", g.z]
+  ];
+
+  for (const [pos, vel, bound] of axes) {
+
+    // m/s → nm/ps
+    p[pos] += p[vel] * dt * 0.001;
+
+    while (
+      p[pos] > bound ||
+      p[pos] < -bound
+    ) {
+
+      if (p[pos] > bound) {
+
+        p[pos] = 2 * bound - p[pos];
+        p[vel] = -Math.abs(p[vel]);
+
+      } else {
+
+        p[pos] = -2 * bound - p[pos];
+        p[vel] = Math.abs(p[vel]);
+      }
+
+      collisionCount++;
+    }
+  }
+}
+
+function moveSphere(p, dt, g) {
+
+  let remaining = dt;
+
+  const radius = g.r;
+
+  for (let i = 0; i < 100 && remaining > 1e-10; i++) {
+
+    const ux = p.vx * 0.001;
+    const uy = p.vy * 0.001;
+    const uz = p.vz * 0.001;
+
+    const nx = p.x + ux * remaining;
+    const ny = p.y + uy * remaining;
+    const nz = p.z + uz * remaining;
+
+    if (nx*nx + ny*ny + nz*nz <= radius*radius) {
+
+      p.x = nx;
+      p.y = ny;
+      p.z = nz;
+
+      break;
+    }
+
+    const a = ux*ux + uy*uy + uz*uz;
+
+    if (a === 0) break;
+
+    const b = 2 * (
+      p.x*ux + p.y*uy + p.z*uz
+    );
+
+    const c =
+      p.x*p.x + p.y*p.y + p.z*p.z
+      - radius*radius;
+
+    const disc = Math.max(0, b*b - 4*a*c);
+
+    let hit = (-b + Math.sqrt(disc)) / (2*a);
+
+    hit = clamp(hit, 0, remaining);
+
+    p.x += ux * hit;
+    p.y += uy * hit;
+    p.z += uz * hit;
+
+    const r = magnitude(p.x, p.y, p.z);
+
+    if (r === 0) break;
+
+    const ex = p.x / r;
+    const ey = p.y / r;
+    const ez = p.z / r;
+
+    const dot = p.vx*ex + p.vy*ey + p.vz*ez;
+
+    p.vx -= 2 * dot * ex;
+    p.vy -= 2 * dot * ey;
+    p.vz -= 2 * dot * ez;
+
+    p.x = ex * radius * (1 - 1e-9);
+    p.y = ey * radius * (1 - 1e-9);
+    p.z = ez * radius * (1 - 1e-9);
+
+    remaining -= hit;
+
+    collisionCount++;
+  }
+}
+
+function updateMolecules(dt) {
+
+  const g = geometry(V);
+
+  const trail = $("trail").checked;
+
+  for (let i = 0; i < particles.length; i++) {
+
+    const p = particles[i];
+
+    if (trail && i < 20) {
+
+      p.history.push({
+        x: p.x,
+        y: p.y,
+        z: p.z
+      });
+
+      if (p.history.length > 18) {
+        p.history.shift();
+      }
+
+    } else {
+
+      p.history = [];
+    }
+
+    if (shape === "sphere") {
+      moveSphere(p, dt, g);
+    } else {
+      moveBox(p, dt, g);
+    }
+  }
+
+  molecularTime += dt;
+}
+
+// ======================================
+// 10. Canvasサイズ調整
+// ======================================
+
+function fitCanvas(element) {
+
+  const rect = element.getBoundingClientRect();
+
+  const w = Math.max(rect.width, 1);
+  const h = Math.max(rect.height, 1);
+
+  const dpr = Math.min(
+    window.devicePixelRatio || 1, 2
+  );
+
+  element.width = Math.round(w * dpr);
+  element.height = Math.round(h * dpr);
+
+  const context = element.getContext("2d");
+
+  context.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  return { context, w, h };
+}
+
+function resize() {
+
+  const fit = fitCanvas(canvas);
+
+  screenW = fit.w;
+  screenH = fit.h;
+
+  for (const id of graphIds) {
+    fitCanvas($(id));
+  }
+
+  if (particles.length) {
+    drawAllGraphs();
+  }
+}
+
+window.addEventListener("resize", resize);
+
+// ======================================
+// 11. 3D座標の投影
+// ======================================
+
+function project(x, y, z) {
+
+  // ピストンの底面を固定
+  if (shape === "piston") {
+
+    const g = geometry(V);
+
+    y += g.y - initialGeometry.y;
+  }
+
+  const cy = Math.cos(angleY);
+  const sy = Math.sin(angleY);
+
+  const cx = Math.cos(angleX);
+  const sx = Math.sin(angleX);
+
+  const x1 = x*cy + z*sy;
+  const z1 = -x*sy + z*cy;
+
+  const y1 = y*cx - z1*sx;
+  const z2 = y*sx + z1*cx;
+
+  return {
+    x: screenW/2 + x1*scale,
+    y: screenH*0.58 - y1*scale,
+    z: z2
+  };
+}
+
+function polygon(points, fill, stroke, width = 1) {
+
+  ctx.beginPath();
+
+  points.forEach((p, i) => {
+
+    if (i === 0) {
+      ctx.moveTo(p.x, p.y);
+    } else {
+      ctx.lineTo(p.x, p.y);
+    }
+  });
+
+  ctx.closePath();
+
+  if (fill) {
+    ctx.fillStyle = fill;
+    ctx.fill();
+  }
+
+  if (stroke) {
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = width;
+    ctx.stroke();
+  }
+}
+
+function line3D(a, b, color, width = 1) {
+
+  const p = project(...a);
+  const q = project(...b);
+
+  ctx.beginPath();
+  ctx.moveTo(p.x, p.y);
+  ctx.lineTo(q.x, q.y);
+
+  ctx.strokeStyle = color;
+  ctx.lineWidth = width;
+  ctx.stroke();
+}
+
+// ======================================
+// 12. 容器とピストンの描画
+// ======================================
+
+function makeFaces(g) {
+
+  const a = g.x;
+  const b = g.y;
+  const c = g.z;
+
+  const vertices = [
+    [-a,-b,-c], [a,-b,-c],
+    [a,b,-c], [-a,b,-c],
+    [-a,-b,c], [a,-b,c],
+    [a,b,c], [-a,b,c]
+  ].map(v => project(...v));
+
+  const indices = [
+    [0,1,2,3],
+    [4,7,6,5],
+    [0,4,5,1],
+    [3,2,6,7],
+    [0,3,7,4],
+    [1,5,6,2]
+  ];
+
+  return indices.map((face, index) => {
+
+    const points = face.map(i => vertices[i]);
+
+    return {
+      type: "face",
+      points,
+      piston: shape === "piston" && index === 3,
+      depth: points.reduce((s,p) => s+p.z, 0)/4
+    };
+  });
+}
+
+function drawFace(object) {
+
+  const color = containerColor();
+  const opacity = Number($("opacity").value)/100;
+
+  if (object.piston) {
+
+    polygon(
+      object.points,
+      "#94a3b8d9",
+      "#e2e8f0",
+      2
+    );
+
+  } else {
+
+    polygon(
+      object.points,
+      hexRGBA(color, opacity),
+      hexRGBA(color, 0.65),
+      1.1
+    );
+  }
+}
+
+function drawPistonRails(g) {
+
+  if (shape !== "piston") return;
+
+  const base = -g.y;
+
+  const maxHeight = initialGeometry.h * 4;
+
+  const top = base + maxHeight;
+
+  const positions = [
+    [-g.x,-g.z],
+    [g.x,-g.z],
+    [-g.x,g.z],
+    [g.x,g.z]
+  ];
+
+  for (const [x,z] of positions) {
+
+    line3D(
+      [x,base,z],
+      [x,top,z],
+      "#94a3b844",
+      1
+    );
+  }
+}
+
+function drawPistonRod(g) {
+
+  if (shape !== "piston") return;
+
+  line3D(
+    [0,g.y,0],
+    [0,g.y + initialGeometry.h*0.5,0],
+    "#cbd5e1",
+    7
+  );
+
+  const q = project(
+    0,
+    g.y + initialGeometry.h*0.56,
+    0
+  );
+
+  ctx.fillStyle = "#e2e8f0";
+  ctx.font = "12px sans-serif";
+  ctx.textAlign = "center";
+
+  ctx.fillText("ピストン", q.x, q.y-8);
+}
+
+function drawSphereSurface(g, front) {
+
+  const center = project(0,0,0);
+
+  const color = containerColor();
+  const opacity = Number($("opacity").value)/100;
+
+  ctx.beginPath();
+
+  ctx.arc(
+    center.x,
+    center.y,
+    g.r * scale,
+    0,
+    Math.PI*2
+  );
+
+  ctx.fillStyle = hexRGBA(
+    color,
+    front ? opacity*0.35 : opacity
+  );
+
+  ctx.fill();
+
+  if (front) {
+
+    ctx.strokeStyle = hexRGBA(color, 0.8);
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+  }
+}
+
+function drawSphereGrid(g, front) {
+
+  const r = g.r;
+
+  const circles = [
+    t => [r*Math.cos(t),r*Math.sin(t),0],
+    t => [r*Math.cos(t),0,r*Math.sin(t)],
+    t => [0,r*Math.cos(t),r*Math.sin(t)]
+  ];
+
+  for (const fn of circles) {
+
+    let previous = null;
+
+    for (let i = 0; i <= 80; i++) {
+
+      const q = project(
+        ...fn(i/80*Math.PI*2)
+      );
+
+      if (previous) {
+
+        const depth = (q.z + previous.z)/2;
+
+        if ((front && depth > 0) ||
+            (!front && depth <= 0)) {
+
+          ctx.beginPath();
+
+          ctx.moveTo(previous.x, previous.y);
+          ctx.lineTo(q.x,q.y);
+
+          ctx.strokeStyle = hexRGBA(
+            containerColor(),
+            front ? 0.35 : 0.15
+          );
+
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        }
+      }
+
+      previous = q;
+    }
+  }
+}
+
+// ======================================
+// 13. 分子の描画
+// ======================================
+
+function getParticleColor(p) {
+
+  const selected = $("particleColor").value;
+
+  if (selected !== "speed") return selected;
+
+  const v = magnitude(p.vx,p.vy,p.vz);
+
+  // 初期状態を基準に色の尺度を固定
+  // 温度上昇時には暖色系が増加する
+
+  const ratio = clamp(v/(3*rms0), 0, 1);
+
+  const hue = 240 * (1-ratio);
+
+  return `hsl(${hue},95%,60%)`;
+}
+
+function drawVelocity(p) {
+
+  const factor = Math.cbrt(V0)*0.08/rms0;
+
+  const a = project(p.x,p.y,p.z);
+
+  const b = project(
+    p.x+p.vx*factor,
+    p.y+p.vy*factor,
+    p.z+p.vz*factor
+  );
+
+  const angle = Math.atan2(b.y-a.y,b.x-a.x);
+
+  ctx.beginPath();
+
+  ctx.moveTo(a.x,a.y);
+  ctx.lineTo(b.x,b.y);
+
+  ctx.lineTo(
+    b.x-5*Math.cos(angle-0.5),
+    b.y-5*Math.sin(angle-0.5)
+  );
+
+  ctx.moveTo(b.x,b.y);
+
+  ctx.lineTo(
+    b.x-5*Math.cos(angle+0.5),
+    b.y-5*Math.sin(angle+0.5)
+  );
+
+  ctx.strokeStyle = "#ffffff99";
+  ctx.lineWidth = 1;
+  ctx.stroke();
+}
+
+function drawParticle(object) {
+
+  const p = object.particle;
+  const q = object.projected;
+
+  let color = getParticleColor(p);
+
+  const tracked = $("track").checked
+    && object.index === 0;
+
+  const radius =
+    Number($("particleSize").value)
+    * (tracked ? 1.8 : 1);
+
+  if (tracked) color = "#ffffff";
+
+  if (p.history.length > 1) {
+
+    ctx.save();
+    ctx.globalAlpha = 0.4;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = tracked ? 2 : 1;
+
+    ctx.beginPath();
+
+    p.history.forEach((point,i) => {
+
+      const a = project(
+        point.x,point.y,point.z
+      );
+
+      if (i === 0) ctx.moveTo(a.x,a.y);
+      else ctx.lineTo(a.x,a.y);
+    });
+
+    ctx.lineTo(q.x,q.y);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  const gradient = ctx.createRadialGradient(
+    q.x-radius*0.3,
+    q.y-radius*0.3,
+    0,
+    q.x,q.y,radius
+  );
+
+  gradient.addColorStop(0,"#ffffff");
+  gradient.addColorStop(0.3,color);
+  gradient.addColorStop(0.85,color);
+  gradient.addColorStop(1,"#152238");
+
+  ctx.beginPath();
+
+  ctx.arc(q.x,q.y,radius,0,Math.PI*2);
+
+  ctx.fillStyle = gradient;
+  ctx.fill();
+
+  if (tracked) {
+
+    ctx.beginPath();
+
+    ctx.arc(q.x,q.y,radius+4,0,Math.PI*2);
+
+    ctx.strokeStyle = "#facc15";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+  }
+
+  if ($("vector").checked &&
+      object.index < 20) {
+
+    drawVelocity(p);
+  }
+}
+
+// ======================================
+// 14. 熱の出入りの描画
+// ======================================
+
+function drawArrow(x1,y1,x2,y2,color) {
+
+  const a = Math.atan2(y2-y1,x2-x1);
+
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+  ctx.lineWidth = 2.5;
+
+  ctx.beginPath();
+  ctx.moveTo(x1,y1);
+  ctx.lineTo(x2,y2);
+  ctx.stroke();
+
+  ctx.beginPath();
+
+  ctx.moveTo(x2,y2);
+
+  ctx.lineTo(
+    x2-9*Math.cos(a-0.45),
+    y2-9*Math.sin(a-0.45)
+  );
+
+  ctx.lineTo(
+    x2-9*Math.cos(a+0.45),
+    y2-9*Math.sin(a+0.45)
+  );
+
+  ctx.closePath();
+  ctx.fill();
+}
+
+function drawHeatFlow() {
+
+  if (mode === "adiabatic") {
+
+    ctx.strokeStyle = "#fb923c99";
+    ctx.lineWidth = 2;
+
+    ctx.setLineDash([6,6]);
+
+    ctx.strokeRect(
+      8,8,screenW-16,screenH-16
+    );
+
+    ctx.setLineDash([]);
+
+    return;
+  }
+
+  if (!processRunning || !running) return;
+
+  if (Math.abs(Q) < U0*1e-10) return;
+
+  const positive = Q > 0;
+
+  const color = positive
+    ? "#fb923c"
+    : "#38bdf8";
+
+  const x = screenW/2;
+  const y = screenH-28;
+
+  for (let i = -1; i <= 1; i++) {
+
+    const px = x + i*35;
+
+    if (positive) {
+      drawArrow(px,y,px,y-35,color);
+    } else {
+      drawArrow(px,y-35,px,y,color);
+    }
+  }
+}
+
+// ======================================
+// 15. 3Dシーン全体
+// ======================================
+
+function drawScene() {
+
+  ctx.clearRect(0,0,screenW,screenH);
+
+  const g = geometry(V);
+
+  // 初期体積を基準に表示倍率を固定
+  // 膨張・圧縮が見た目にも反映される
+
+  scale =
+    Math.min(screenW,screenH)
+    / (Math.cbrt(V0)*6)
+    * Number($("zoom").value);
+
+  drawPistonRails(g);
+
+  const objects = particles.map((p,i) => {
+
+    const q = project(p.x,p.y,p.z);
+
+    return {
+      type: "particle",
+      particle: p,
+      projected: q,
+      depth: q.z,
+      index: i
+    };
+  });
+
+  if (shape === "sphere") {
+
+    drawSphereSurface(g,false);
+    drawSphereGrid(g,false);
+
+  } else {
+
+    objects.push(...makeFaces(g));
+  }
+
+  objects.sort((a,b) => a.depth-b.depth);
+
+  for (const object of objects) {
+
+    if (object.type === "face") {
+      drawFace(object);
+    } else {
+      drawParticle(object);
+    }
+  }
+
+  if (shape === "sphere") {
+
+    drawSphereSurface(g,true);
+    drawSphereGrid(g,true);
+  }
+
+  drawPistonRod(g);
+  drawHeatFlow();
+
+  // スケールバー
+
+  ctx.strokeStyle = "#a9bfd8";
+  ctx.fillStyle = "#a9bfd8";
+  ctx.lineWidth = 1.5;
+  ctx.font = "11px sans-serif";
+  ctx.textAlign = "left";
+
+  const bx = 18;
+  const by = screenH-20;
+
+  const distance = Math.cbrt(V0) >= 4 ? 1 : 0.5;
+  const length = scale*distance;
+
+  ctx.beginPath();
+
+  ctx.moveTo(bx,by);
+  ctx.lineTo(bx+length,by);
+
+  ctx.moveTo(bx,by-4);
+  ctx.lineTo(bx,by+4);
+
+  ctx.moveTo(bx+length,by-4);
+  ctx.lineTo(bx+length,by+4);
+
+  ctx.stroke();
+
+  ctx.fillText(distance+" nm",bx,by-8);
+}
+
+// ======================================
+// 16. グラフの共通処理
+// ======================================
+
+function graphContext(id) {
+
+  const element = $(id);
+  const context = element.getContext("2d");
+
+  const rect = element.getBoundingClientRect();
+
+  context.clearRect(0,0,rect.width,rect.height);
+
+  return {
+    c: context,
+    w: rect.width,
+    h: rect.height
+  };
+}
+
+function tickText(x) {
+
+  if (x === 0) return "0";
+
+  if (Math.abs(x) >= 10000 ||
+      Math.abs(x) < 0.01) {
+
+    return x.toExponential(1);
+  }
+
+  return Number(x.toPrecision(3)).toString();
+}
+
+function axes(id,xMax,yMax,xLabel,yLabel) {
+
+  const {c,w,h} = graphContext(id);
+
+  const left = 55;
+  const right = 16;
+  const top = 22;
+  const bottom = 42;
+
+  const pw = Math.max(1,w-left-right);
+  const ph = Math.max(1,h-top-bottom);
+
+  xMax = Math.max(xMax,1e-12);
+  yMax = Math.max(yMax,1e-12);
+
+  const X = x => left+x/xMax*pw;
+  const Y = y => top+ph-y/yMax*ph;
+
+  c.font = "10px sans-serif";
+  c.lineWidth = 1;
+
+  for (let i = 0; i <= 4; i++) {
+
+    const x = xMax*i/4;
+    const y = yMax*i/4;
+
+    c.strokeStyle = "#30435e";
+
+    c.beginPath();
+    c.moveTo(X(x),Y(0));
+    c.lineTo(X(x),Y(yMax));
+    c.stroke();
+
+    c.beginPath();
+    c.moveTo(X(0),Y(y));
+    c.lineTo(X(xMax),Y(y));
+    c.stroke();
+
+    c.fillStyle = "#a9bfd8";
+
+    c.textAlign = "center";
+    c.fillText(tickText(x),X(x),h-25);
+
+    c.textAlign = "right";
+    c.fillText(tickText(y),left-6,Y(y)+3);
+  }
+
+  c.strokeStyle = "#91abc5";
+
+  c.beginPath();
+  c.moveTo(X(0),Y(yMax));
+  c.lineTo(X(0),Y(0));
+  c.lineTo(X(xMax),Y(0));
+  c.stroke();
+
+  c.fillStyle = "#c8d8e8";
+
+  c.textAlign = "center";
+
+  c.fillText(
+    xLabel,left+pw/2,h-5
+  );
+
+  c.textAlign = "left";
+  c.fillText(yLabel,5,11);
+
+  return {
+    c,w,h,X,Y,
+    xMax,yMax
+  };
+}
+
+function strokeCurve(g,points,color,dashed,width=2) {
+
+  if (!points.length) return;
+
+  const c = g.c;
+
+  c.beginPath();
+
+  points.forEach((p,i) => {
+
+    const x = g.X(p.x);
+    const y = g.Y(p.y);
+
+    if (i === 0) c.moveTo(x,y);
+    else c.lineTo(x,y);
+  });
+
+  c.strokeStyle = color;
+  c.lineWidth = width;
+
+  c.setLineDash(dashed ? [5,5] : []);
+  c.stroke();
+  c.setLineDash([]);
+}
+
+function point(g,x,y,color,radius=4) {
+
+  g.c.beginPath();
+
+  g.c.arc(
+    g.X(x),g.Y(y),
+    radius,0,Math.PI*2
+  );
+
+  g.c.fillStyle = color;
+  g.c.fill();
+}
+
+// ======================================
+// 17. P-Vグラフ
+// ======================================
+
+function drawPV() {
+
+  const final = stateAt(1);
+
+  const minV = Math.min(
+    V0*0.5,
+    final.V
+  );
+
+  const maxV = Math.max(
+    V0*2.5,
+    final.V*1.15
+  );
+
+  const compare = $("compare").checked;
+
+  const maxP = Math.max(
+    P0*1.5,
+    P,
+    final.P,
+    compare
+      ? P0*Math.pow(V0/minV,gamma)
+      : P0
+  )*1.12;
+
+  const g = axes(
+    "pvGraph",
+    maxV,
+    maxP/1e6,
+    "体積 V〔nm³〕",
+    "圧力 P〔MPa〕"
+  );
+
+  if (compare) {
+
+    for (const type of [
+      "adiabatic",
+      "isothermal",
+      "isobaric"
+    ]) {
+
+      const points = [];
+
+      for (let i = 0; i <= 100; i++) {
+
+        const v =
+          minV + (maxV-minV)*i/100;
+
+        let p = P0;
+
+        if (type === "adiabatic") {
+          p = P0*Math.pow(V0/v,gamma);
+        }
+
+        if (type === "isothermal") {
+          p = P0*V0/v;
+        }
+
+        points.push({x:v,y:p/1e6});
+      }
+
+      strokeCurve(
+        g,points,colors[type],true,1.3
+      );
+    }
+
+    // 定積変化は縦線
+
+    strokeCurve(
+      g,
+      [
+        {x:V0,y:0},
+        {x:V0,y:maxP/1e6}
+      ],
+      colors.isochoric,
+      true,1.3
+    );
+  }
+
+  // 現在までの経路
+
+  const path = [];
+
+  for (let i = 0; i <= 100; i++) {
+
+    const s = stateAt(progress*i/100);
+
+    path.push({
+      x:s.V,
+      y:s.P/1e6
+    });
+  }
+
+  // 仕事に対応する面積
+
+  if (Math.abs(V-V0) > V0*1e-10) {
+
+    const c = g.c;
+
+    c.beginPath();
+
+    c.moveTo(g.X(V0),g.Y(0));
+
+    for (const p of path) {
+      c.lineTo(g.X(p.x),g.Y(p.y));
+    }
+
+    c.lineTo(g.X(V),g.Y(0));
+    c.closePath();
+
+    c.fillStyle = hexRGBA(colors[mode],0.18);
+    c.fill();
+  }
+
+  strokeCurve(
+    g,path,colors[mode],false,3
+  );
+
+  // 初期状態・現在状態・目標状態
+
+  point(g,V0,P0/1e6,"#ffffff",4);
+
+  point(
+    g,final.V,final.P/1e6,
+    "#94a3b8",3
+  );
+
+  point(g,V,P/1e6,colors[mode],5);
+}
+
+// ======================================
+// 18. V-Tグラフ・P-Tグラフ
+// ======================================
+
+function drawStateGraph(id,yType) {
+
+  const final = stateAt(1);
+
+  const maxT = Math.max(
+    T0,final.T,T
+  )*1.2;
+
+  const maxY = yType === "V"
+    ? Math.max(V0,V,final.V)*1.2
+    : Math.max(P0,P,final.P)/1e6*1.2;
+
+  const yLabel = yType === "V"
+    ? "体積 V〔nm³〕"
+    : "圧力 P〔MPa〕";
+
+  const g = axes(
+    id,maxT,maxY,
+    "絶対温度 T〔K〕",
+    yLabel
+  );
+
+  const path = [];
+  const predicted = [];
+
+  for (let i = 0; i <= 100; i++) {
+
+    const s = stateAt(progress*i/100);
+
+    path.push({
+      x:s.T,
+      y:yType==="V" ? s.V : s.P/1e6
+    });
+
+    const f = stateAt(i/100);
+
+    predicted.push({
+      x:f.T,
+      y:yType==="V" ? f.V : f.P/1e6
+    });
+  }
+
+  strokeCurve(
+    g,predicted,colors[mode],true,1.2
+  );
+
+  strokeCurve(
+    g,path,colors[mode],false,3
+  );
+
+  point(
+    g,T0,yType==="V"?V0:P0/1e6,
+    "#ffffff",4
+  );
+
+  point(
+    g,T,yType==="V"?V:P/1e6,
+    colors[mode],5
+  );
+}
+
+// ======================================
+// 19. エネルギー収支の棒グラフ
+// ======================================
+
+function drawEnergy() {
+
+  const {c,w,h} = graphContext("energyGraph");
+
+  const values = [Q,dU,W];
+
+  const labels = [
+    ["Q","熱量"],
+    ["ΔU","内部エネルギー変化"],
+    ["W","仕事"]
+  ];
+
+  const barColors = [
+    "#fb923c",
+    "#38bdf8",
+    "#4ade80"
+  ];
+
+  const final = stateAt(1);
+
+  // グラフの尺度を変化の途中で動かさない
+
+  const max = Math.max(
+    Math.abs(final.Q),
+    Math.abs(final.dU),
+    Math.abs(final.W),
+    U0*0.05
+  )*1.3;
+
+  const middle = (h-40)/2;
+  const height = Math.max(10,middle-24);
+
+  c.strokeStyle = "#9aafc5";
+  c.lineWidth = 1;
+
+  c.beginPath();
+  c.moveTo(12,middle);
+  c.lineTo(w-12,middle);
+  c.stroke();
+
+  c.font = "10px sans-serif";
+  c.fillStyle = "#a9bfd8";
+  c.textAlign = "left";
+
+  c.fillText("正",4,12);
+  c.fillText("負",4,h-45);
+
+  for (let i = 0; i < 3; i++) {
+
+    const x = w*(i+0.5)/3;
+    const width = Math.min(55,w/6);
+
+    const barH = values[i]/max*height;
+
+    c.fillStyle = barColors[i];
+
+    c.fillRect(
+      x-width/2,
+      barH >= 0 ? middle-barH : middle,
+      width,
+      Math.abs(barH)
+    );
+
+    c.textAlign = "center";
+    c.fillStyle = barColors[i];
+    c.font = "11px sans-serif";
+
+    const textY = barH >= 0
+      ? Math.max(12,middle-barH-8)
+      : Math.min(h-45,middle-barH+13);
+
+    c.fillText(
+      signed(values[i]),
+      x,textY
+    );
+
+    c.fillStyle = "#e2e8f0";
+    c.font = "15px sans-serif";
+
+    c.fillText(
+      labels[i][0],x,h-22
+    );
+
+    c.font = "10px sans-serif";
+
+    c.fillText(
+      labels[i][1],x,h-7
+    );
+  }
+}
+
+// ======================================
+// 20. マクスウェル・ボルツマン分布
+// ======================================
+
+function maxwell(v,temperature) {
+
+  const a = mass/(2*kB*temperature);
+
+  return 4*Math.PI
+    * Math.pow(a/Math.PI,1.5)
+    * v*v*Math.exp(-a*v*v);
+}
+
+function drawHistogram() {
+
+  if (!particles.length) return;
+
+  const final = stateAt(1);
+
+  const maxTemperature = Math.max(
+    T0,T,final.T
+  );
+
+  const rmsMax = Math.sqrt(
+    3*kB*maxTemperature/mass
+  );
+
+  const speeds = particles.map(
+    p => magnitude(p.vx,p.vy,p.vz)
+  );
+
+  const maxV = Math.max(
+    rmsMax*3,
+    ...speeds
+  );
+
+  const bins = 32;
+  const dv = maxV/bins;
+
+  const counts = Array(bins).fill(0);
+
+  for (const speed of speeds) {
+
+    const index = clamp(
+      Math.floor(speed/dv),
+      0,bins-1
+    );
+
+    counts[index]++;
+  }
+
+  function theory(temperature) {
+
+    const result = [];
+
+    for (let i = 0; i < bins; i++) {
+
+      let probability = 0;
+
+      for (let j = 0; j < 30; j++) {
+
+        const v =
+          i*dv+(j+0.5)*dv/30;
+
+        probability +=
+          maxwell(v,temperature)*dv/30;
+      }
+
+      result.push({
+        x:(i+0.5)*dv,
+        y:N*probability
+      });
+    }
+
+    return result;
+  }
+
+  const current = theory(T);
+  const initial = theory(T0);
+
+  const yMax = Math.max(
+    5,
+    ...counts,
+    ...current.map(p=>p.y),
+    ...initial.map(p=>p.y)
+  )*1.2;
+
+  const g = axes(
+    "histogram",
+    maxV,yMax,
+    "分子の速さ〔m/s〕",
+    "分子数"
+  );
+
+  const c = g.c;
+
+  for (let i = 0; i < bins; i++) {
+
+    const x = g.X(i*dv);
+    const width = g.X(dv)-g.X(0);
+
+    c.fillStyle = "#38bdf888";
+
+    c.fillRect(
+      x+1,
+      g.Y(counts[i]),
+      Math.max(1,width-2),
+      g.Y(0)-g.Y(counts[i])
+    );
+  }
+
+  strokeCurve(
+    g,initial,"#a9bfd8",true,2
+  );
+
+  strokeCurve(
+    g,current,"#fb923c",false,2.5
+  );
+}
+
+function drawAllGraphs() {
+
+  drawPV();
+
+  drawStateGraph("vtGraph","V");
+  drawStateGraph("ptGraph","P");
+
+  drawEnergy();
+  drawHistogram();
+}
+
+// ======================================
+// 21. 状態変化の解説
+// ======================================
+
+function updateExplanation() {
+
+  const formula = {
+    adiabatic: "PV^(5/3) = 一定　　Q = 0",
+    isothermal: "PV = 一定　　ΔU = 0",
+    isochoric: "P/T = 一定　　W = 0",
+    isobaric: "V/T = 一定　　P = 一定"
+  };
+
+  $("processFormula").textContent = formula[mode];
+
+  let text = "";
+
+  const expand = V > V0*(1+1e-9);
+  const compress = V < V0*(1-1e-9);
+  const heating = T > T0*(1+1e-9);
+  const cooling = T < T0*(1-1e-9);
+
+  if (mode === "adiabatic") {
+
+    text =
+      "外部との熱のやり取りがないため、Q = 0。"
+      + "気体がする仕事と内部エネルギーの変化の和が0になります。"
+      + "<br>W = −ΔU";
+
+    if (expand) {
+
+      text +=
+        "<br><br>断熱膨張：気体が外部に仕事をするため、"
+        + "内部エネルギーが減少し、温度が低下しています。";
+    }
+
+    if (compress) {
+
+      text +=
+        "<br><br>断熱圧縮：外部から仕事をされるため、"
+        + "内部エネルギーが増加し、温度が上昇しています。";
+    }
+
+  } else if (mode === "isothermal") {
+
+    text =
+      "絶対温度が一定なので、理想気体の内部エネルギーも一定です。"
+      + "<br>Q = W";
+
+    if (expand) {
+
+      text +=
+        "<br><br>等温膨張：外部にした仕事に等しい熱を受け取ります。";
+    }
+
+    if (compress) {
+
+      text +=
+        "<br><br>等温圧縮：外部からされた仕事に等しい熱を放出します。";
+    }
+
+  } else if (mode === "isochoric") {
+
+    text =
+      "体積が一定なので、気体は外部に体積変化の仕事をしません。"
+      + "<br>Q = ΔU";
+
+    if (heating) {
+
+      text +=
+        "<br><br>定積加熱：受け取った熱はすべて内部エネルギーの増加に使われ、"
+        + "温度と圧力が上昇します。";
+    }
+
+    if (cooling) {
+
+      text +=
+        "<br><br>定積冷却：内部エネルギーが減少し、"
+        + "温度と圧力が低下します。";
+    }
+
+  } else {
+
+    text =
+      "圧力が一定なので、体積は絶対温度に比例します。"
+      + "<br>W = PΔV"
+      + "<br>Q = (5/2)NkΔT"
+      + "<br>ΔU = (3/2)NkΔT";
+
+    if (heating) {
+
+      text +=
+        "<br><br>定圧加熱：受け取った熱の3/5が内部エネルギーの増加、"
+        + "2/5が外部への仕事になります。";
+    }
+
+    if (cooling) {
+
+      text +=
+        "<br><br>定圧冷却：熱を放出しながら、温度と体積が減少します。";
+    }
+  }
+
+  $("processExplanation").innerHTML = text;
+}
+
+// ======================================
+// 22. 数値・表示の更新
+// ======================================
+
+function updateUI() {
+
+  $("temperature").textContent =
+    T.toFixed(2)+" K";
+
+  $("pressure").textContent =
+    scientific(P)+" Pa";
+
+  $("volume").textContent =
+    Number(V.toPrecision(5))+" nm³";
+
+  $("energy").textContent =
+    scientific(U)+" J";
+
+  $("temperatureRatio").textContent =
+    "T/T₀ = "+(T/T0).toFixed(3);
+
+  $("pressureRatio").textContent =
+    "P/P₀ = "+(P/P0).toFixed(3);
+
+  $("volumeRatio").textContent =
+    "V/V₀ = "+(V/V0).toFixed(3);
+
+  $("energyRatio").textContent =
+    "U/U₀ = "+(U/U0).toFixed(3);
+
+  $("heat").textContent = signed(Q)+" J";
+  $("work").textContent = signed(W)+" J";
+  $("deltaU").textContent = signed(dU)+" J";
+
+  $("heat").style.color =
+    Q>0 ? "#fb923c" : Q<0 ? "#38bdf8" : "#e2e8f0";
+
+  $("work").style.color =
+    W>0 ? "#4ade80" : W<0 ? "#fb7185" : "#e2e8f0";
+
+  $("deltaU").style.color =
+    dU>0 ? "#fb923c" : dU<0 ? "#38bdf8" : "#e2e8f0";
+
+  $("kinetic").textContent =
+    scientific(1.5*kB*T)+" J";
+
+  $("rms").textContent =
+    Math.sqrt(3*kB*T/mass).toFixed(1)+" m/s";
+
+  const meanSpeed = particles.reduce(
+    (sum,p) => sum+magnitude(p.vx,p.vy,p.vz),0
+  )/N;
+
+  $("meanSpeed").textContent =
+    meanSpeed.toFixed(1)+" m/s";
+
+  $("moles").textContent =
+    scientific(N/NA)+" mol";
+
+  $("collisions").textContent =
+    collisionCount.toLocaleString()+" 回";
+
+  $("modeTitle").textContent = names[mode];
+  $("modeTitle").style.color = colors[mode];
+
+  $("sceneInfo").textContent =
+    "N = "+N
+    +"　T = "+T.toFixed(1)+" K"
+    +"　V = "+V.toFixed(2)+" nm³";
+
+  $("motionInfo").textContent =
+    "分子運動の経過時間："
+    +molecularTime.toFixed(1)+" ps";
+
+  if (mode === "adiabatic") {
+
+    $("heatStatus").textContent =
+      "断熱：熱の出入りなし";
+
+    $("heatStatus").style.color = "#fb923c";
+
+  } else if (Q > 0) {
+
+    $("heatStatus").textContent =
+      "吸熱：Q > 0（累積）";
+
+    $("heatStatus").style.color = "#fb923c";
+
+  } else if (Q < 0) {
+
+    $("heatStatus").textContent =
+      "放熱：Q < 0（累積）";
+
+    $("heatStatus").style.color = "#38bdf8";
+
+  } else {
+
+    $("heatStatus").textContent = "熱の移動なし";
+    $("heatStatus").style.color = "#e2e8f0";
+  }
+
+  $("progressBar").style.width =
+    progress*100+"%";
+
+  $("progressBar").style.background =
+    colors[mode];
+
+  $("progressText").textContent =
+    "進行度："+(progress*100).toFixed(1)+"%";
+
+  $("manual").value = progress*1000;
+
+  $("manualLabel").textContent =
+    (progress*100).toFixed(1)+"%";
+
+  $("processPause").textContent =
+    processRunning ? "変化を停止" : "変化を再開";
+
+  $("colorSpeedMax").textContent =
+    Math.round(3*rms0)+" m/s 以上";
+
+  // 状態変化の途中で設定を変更すると
+  // 経路の不整合が起きるためロックする
+
+  const locked = progress>0 || processRunning;
+
+  $("target").disabled = locked;
+  $("half").disabled = locked;
+  $("double").disabled = locked;
+  $("triple").disabled = locked;
+
+  $("processPause").disabled = progress>=1;
+
+  updateExplanation();
+  drawAllGraphs();
+}
+
+// ======================================
+// 23. 操作パネルのイベント
+// ======================================
+
+function updateLabels() {
+
+  $("numberLabel").textContent =
+    $("number").value+" 個";
+
+  $("opacityLabel").textContent =
+    $("opacity").value+"%";
+
+  $("sizeLabel").textContent =
+    $("particleSize").value+" px";
+
+  $("speedLabel").textContent =
+    Number($("speed").value).toFixed(1)+" 倍";
+
+  $("zoomLabel").textContent =
+    Number($("zoom").value).toFixed(1)+" 倍";
+
+  $("durationLabel").textContent =
+    $("duration").value+" 秒";
+}
+
+[
+  "number","opacity","particleSize",
+  "speed","zoom","duration"
+].forEach(id => {
+
+  $(id).addEventListener(
+    "input",updateLabels
+  );
+});
+
+$("gas").addEventListener("change",()=>{
+
+  if ($("gas").value !== "custom") {
+    $("mass").value = $("gas").value;
+  }
+});
+
+$("mass").addEventListener("input",()=>{
+
+  $("gas").value = "custom";
+});
+
+$("apply").addEventListener("click",initialize);
+
+$("shape").addEventListener("change",()=>{
+
+  initialize();
+});
+
+$("process").addEventListener("change",()=>{
+
+  mode = $("process").value;
+
+  returnToInitial();
+  configureTarget(true);
+  updateUI();
+});
+
+$("target").addEventListener("change",()=>{
+
+  prepareProcess();
+  updateUI();
+});
+
+function targetRatio(ratio) {
+
+  $("target").value =
+    (isTemperatureProcess()?T0:V0)*ratio;
+
+  prepareProcess();
+  updateUI();
+}
+
+$("half").addEventListener("click",()=>{
+
+  targetRatio(0.5);
+});
+
+$("double").addEventListener("click",()=>{
+
+  targetRatio(2);
+});
+
+$("triple").addEventListener("click",()=>{
+
+  targetRatio(3);
+});
+
+$("start").addEventListener("click",()=>{
+
+  prepareProcess();
+
+  processRunning = true;
+  running = true;
+
+  $("pause").textContent = "全体停止";
+
+  updateUI();
+});
+
+$("processPause").addEventListener("click",()=>{
+
+  if (progress >= 1) return;
+
+  if (!processRunning && progress === 0) {
+
+    configureTarget(false);
+  }
+
+  processRunning = !processRunning;
+
+  if (processRunning) {
+
+    running = true;
+    $("pause").textContent = "全体停止";
+  }
+
+  updateUI();
+});
+
+$("manual").addEventListener("input",()=>{
+
+  processRunning = false;
+
+  if (progress === 0) {
+    configureTarget(false);
+  }
+
+  const f = Number($("manual").value)/1000;
+
+  applyState(f);
+  updateUI();
+});
+
+$("returnInitial").addEventListener(
+  "click",returnToInitial
+);
+
+$("compare").addEventListener("change",drawPV);
+
+$("customColor").addEventListener("input",()=>{
+
+  $("containerColor").value = "custom";
+});
+
+$("pause").addEventListener("click",()=>{
+
+  running = !running;
+
+  $("pause").textContent =
+    running ? "全体停止" : "全体再開";
+});
+
+$("reset").addEventListener("click",()=>{
+
+  $("number").value = 150;
+  $("initialT").value = 300;
+  $("initialV").value = 125;
+  $("mass").value = 39.948;
+  $("gas").value = "39.948";
+
+  $("shape").value = "piston";
+  $("process").value = "adiabatic";
+
+  $("containerColor").value = "#38bdf8";
+  $("customColor").value = "#38bdf8";
+  $("opacity").value = 8;
+
+  $("particleSize").value = 3;
+  $("particleColor").value = "speed";
+
+  $("speed").value = 1;
+  $("zoom").value = 1;
+  $("duration").value = 8;
+
+  $("rotate").checked = true;
+  $("trail").checked = false;
+  $("vector").checked = false;
+  $("track").checked = false;
+  $("compare").checked = true;
+
+  angleX = 0.22;
+  angleY = 0.55;
+
+  running = true;
+
+  $("pause").textContent = "全体停止";
+
+  initialize();
+});
+
+// ======================================
+// 24. 視点の操作
+// ======================================
+
+canvas.addEventListener("pointerdown",event=>{
+
+  dragging = true;
+
+  mouseX = event.clientX;
+  mouseY = event.clientY;
+
+  $("rotate").checked = false;
+
+  canvas.setPointerCapture(event.pointerId);
+});
+
+canvas.addEventListener("pointermove",event=>{
+
+  if (!dragging) return;
+
+  angleY += (event.clientX-mouseX)*0.008;
+  angleX += (event.clientY-mouseY)*0.008;
+
+  angleX = clamp(
+    angleX,-Math.PI/2,Math.PI/2
+  );
+
+  mouseX = event.clientX;
+  mouseY = event.clientY;
+});
+
+canvas.addEventListener("pointerup",()=>{
+
+  dragging = false;
+});
+
+canvas.addEventListener("pointercancel",()=>{
+
+  dragging = false;
+});
+
+// ======================================
+// 25. アニメーションループ
+// ======================================
+
+function animate(now) {
+
+  const elapsed = Math.min(
+    Math.max((now-lastTime)/1000,0),
+    0.05
+  );
+
+  lastTime = now;
+
+  if (running) {
+
+    // 熱力学的な状態変化
+
+    if (processRunning) {
+
+      const duration =
+        Number($("duration").value);
+
+      const next = Math.min(
+        progress+elapsed/duration,1
+      );
+
+      applyState(next);
+
+      if (progress >= 1) {
+
+        processRunning = false;
+      }
+    }
+
+    // 分子の熱運動
+    // 実時間1秒あたり8psを表示
+
+    const dt =
+      elapsed*8*Number($("speed").value);
+
+    const steps = Math.max(
+      1,Math.ceil(dt/0.05)
+    );
+
+    for (let i = 0; i < steps; i++) {
+
+      updateMolecules(dt/steps);
+    }
+
+    if ($("rotate").checked && !dragging) {
+
+      angleY += elapsed*0.28;
+    }
+  }
+
+  drawScene();
+
+  // グラフ更新は毎秒約8回
+  // 描画負荷を抑える
+
+  if (now-lastUI > 125) {
+
+    updateUI();
+
+    lastUI = now;
+  }
+
+  requestAnimationFrame(animate);
+}
+
+// ======================================
+// 26. 起動
+// ======================================
+
+resize();
+initialize();
+
+requestAnimationFrame(animate);
+
+</script>
+</body>
+</html>
