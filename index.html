@@ -1,0 +1,972 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SUZUKA PHYSICS LAB</title>
+
+<style>
+:root {
+  --bg: #080f1c;
+  --panel: #132137;
+  --border: #30435e;
+  --text: #edf5ff;
+  --muted: #a9bfd8;
+  --accent: #38bdf8;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Meiryo", sans-serif;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 20px;
+  padding: 22px 6%;
+  background: #101c30;
+  border-bottom: 1px solid var(--border);
+}
+
+.logo {
+  font-size: 25px;
+  font-weight: bold;
+  letter-spacing: 3px;
+}
+
+.logo small {
+  display: block;
+  font-size: 10px;
+  letter-spacing: 2px;
+  color: var(--accent);
+  margin-bottom: 5px;
+}
+
+nav {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+nav a {
+  color: var(--muted);
+  text-decoration: none;
+  font-size: 13px;
+}
+
+nav a:hover {
+  color: white;
+}
+
+.hero {
+  position: relative;
+  text-align: center;
+  padding: 80px 20px 70px;
+  overflow: hidden;
+  background: radial-gradient(
+    ellipse at center,
+    #193955,
+    #080f1c 75%
+  );
+}
+
+#heroCanvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: .35;
+}
+
+.heroContent {
+  position: relative;
+  z-index: 1;
+}
+
+.english {
+  font-size: 12px;
+  color: var(--accent);
+  letter-spacing: 3px;
+}
+
+.hero h1 {
+  font-size: clamp(28px, 5vw, 56px);
+  margin: 20px 0;
+  letter-spacing: 2px;
+}
+
+.hero p {
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 2;
+}
+
+.heroButton {
+  display: inline-block;
+  background: #0284c7;
+  color: white;
+  padding: 14px 28px;
+  border-radius: 8px;
+  text-decoration: none;
+  margin-top: 20px;
+  font-weight: bold;
+}
+
+main {
+  max-width: 1250px;
+  margin: auto;
+  padding: 20px 25px 70px;
+}
+
+section {
+  margin-top: 55px;
+  scroll-margin-top: 20px;
+}
+
+.sectionLabel {
+  color: var(--accent);
+  font-size: 11px;
+  letter-spacing: 3px;
+}
+
+h2 {
+  font-size: 25px;
+  margin: 10px 0 24px;
+}
+
+.categoryGrid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 12px;
+}
+
+.category {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 25px 10px;
+  border-radius: 12px;
+  cursor: pointer;
+  text-align: center;
+  transition: .2s;
+}
+
+.category:hover,
+.category.active {
+  border-color: var(--accent);
+  background: #1d3550;
+  transform: translateY(-3px);
+}
+
+.categoryIcon {
+  display: block;
+  font-size: 32px;
+  margin-bottom: 12px;
+}
+
+.categoryName {
+  font-size: 15px;
+  font-weight: bold;
+}
+
+.categoryEnglish {
+  font-size: 9px;
+  color: var(--muted);
+  letter-spacing: 1px;
+  margin-top: 7px;
+}
+
+.toolbar {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 22px;
+}
+
+#search {
+  flex: 1;
+  min-width: 160px;
+  background: var(--panel);
+  color: white;
+  border: 1px solid var(--border);
+  padding: 13px;
+  border-radius: 8px;
+  font-size: 14px;
+}
+
+#showAll {
+  border: 1px solid var(--border);
+  color: white;
+  background: #1d3550;
+  padding: 12px 20px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+#resultCount {
+  color: var(--muted);
+  font-size: 12px;
+  margin-bottom: 15px;
+}
+
+.simGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 18px;
+}
+
+.simCard {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  border-radius: 12px;
+  transition: .2s;
+}
+
+.simCard:hover {
+  border-color: #5382a8;
+  transform: translateY(-3px);
+}
+
+.thumbnail {
+  height: 145px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 65px;
+  background: radial-gradient(
+    ellipse at center,
+    #254967,
+    #101b2c
+  );
+}
+
+.cardBody {
+  padding: 20px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.tag {
+  font-size: 11px;
+  color: var(--accent);
+  margin-bottom: 8px;
+}
+
+.cardTitle {
+  font-size: 18px;
+  margin: 0 0 10px;
+}
+
+.description {
+  font-size: 13px;
+  line-height: 1.9;
+  color: var(--muted);
+  flex: 1;
+}
+
+.status {
+  font-size: 11px;
+  color: #94a3b8;
+  margin: 12px 0;
+}
+
+.openButton {
+  display: block;
+  text-align: center;
+  text-decoration: none;
+  color: white;
+  background: #0284c7;
+  padding: 11px;
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: bold;
+}
+
+.openButton:hover {
+  background: #0369a1;
+}
+
+.disabledButton {
+  display: block;
+  background: #26364b;
+  color: #94a3b8;
+  text-align: center;
+  padding: 11px;
+  border-radius: 7px;
+  font-size: 13px;
+}
+
+.studentPanel {
+  background: linear-gradient(
+    120deg, #14253d, #20273d
+  );
+  border: 1px solid var(--border);
+  padding: 35px;
+  border-radius: 15px;
+}
+
+.studentPanel p,
+.aboutPanel p {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 2;
+}
+
+.aboutPanel {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--panel);
+  padding: 25px;
+}
+
+.learningFlow {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-top: 25px;
+}
+
+.flowItem {
+  background: #0a1628;
+  border: 1px solid var(--border);
+  padding: 18px 10px;
+  text-align: center;
+  border-radius: 8px;
+  font-size: 14px;
+}
+
+.flowNumber {
+  display: block;
+  color: var(--accent);
+  font-size: 23px;
+  margin-bottom: 8px;
+}
+
+footer {
+  border-top: 1px solid var(--border);
+  padding: 35px 20px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 2;
+}
+
+@media(max-width: 950px) {
+  .categoryGrid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .simGrid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media(max-width: 550px) {
+  .simGrid {
+    grid-template-columns: 1fr;
+  }
+  .learningFlow {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  main {
+    padding: 15px 15px 40px;
+  }
+  .hero {
+    padding: 50px 15px;
+  }
+  .category {
+    padding: 18px 5px;
+  }
+}
+
+@media(prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .category, .simCard {
+    transition: none;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="logo">
+    <small>SUZUKA HIGH SCHOOL</small>
+    PHYSICS LAB
+  </div>
+
+  <nav>
+    <a href="#categories">分野別教材</a>
+    <a href="#simulators">シミュレーター</a>
+    <a href="#students">生徒作品</a>
+    <a href="#about">このサイトについて</a>
+  </nav>
+</header>
+
+<div class="hero">
+
+  <canvas id="heroCanvas"></canvas>
+
+  <div class="heroContent">
+
+    <div class="english">
+      EXPLORE THE WORLD OF PHYSICS
+    </div>
+
+    <h1>物理を、動かして理解する。</h1>
+
+    <p>
+      観察する。疑問を持つ。仮説を立てる。検証する。
+      <br>
+      シミュレーションから始まる、新しい物理の学び。
+    </p>
+
+    <a class="heroButton" href="#simulators">
+      シミュレーターを探す →
+    </a>
+
+  </div>
+</div>
+
+<main>
+
+<section id="categories">
+
+  <div class="sectionLabel">CATEGORIES</div>
+  <h2>分野から探す</h2>
+
+  <div class="categoryGrid">
+
+    <button class="category"
+      data-category="力学">
+      <span class="categoryIcon">🪐</span>
+      <div class="categoryName">力学</div>
+      <div class="categoryEnglish">MECHANICS</div>
+    </button>
+
+    <button class="category"
+      data-category="熱力学">
+      <span class="categoryIcon">🌡️</span>
+      <div class="categoryName">熱力学</div>
+      <div class="categoryEnglish">THERMAL</div>
+    </button>
+
+    <button class="category"
+      data-category="波動">
+      <span class="categoryIcon">🌊</span>
+      <div class="categoryName">波動</div>
+      <div class="categoryEnglish">WAVES</div>
+    </button>
+
+    <button class="category"
+      data-category="電磁気">
+      <span class="categoryIcon">🧲</span>
+      <div class="categoryName">電磁気</div>
+      <div class="categoryEnglish">ELECTRICITY</div>
+    </button>
+
+    <button class="category"
+      data-category="原子物理">
+      <span class="categoryIcon">⚛️</span>
+      <div class="categoryName">原子物理</div>
+      <div class="categoryEnglish">ATOMIC</div>
+    </button>
+
+    <button class="category"
+      data-category="発展物理">
+      <span class="categoryIcon">🌌</span>
+      <div class="categoryName">発展物理</div>
+      <div class="categoryEnglish">ADVANCED</div>
+    </button>
+
+  </div>
+
+</section>
+
+<section id="simulators">
+
+  <div class="sectionLabel">SIMULATORS</div>
+  <h2>物理シミュレーター</h2>
+
+  <div class="toolbar">
+
+    <input
+      type="search"
+      id="search"
+      aria-label="教材検索"
+      placeholder="教材名・キーワードで検索">
+
+    <button id="showAll">すべて表示</button>
+
+  </div>
+
+  <div id="resultCount"></div>
+  <div id="simGrid" class="simGrid"></div>
+
+</section>
+
+<section id="students">
+
+  <div class="sectionLabel">STUDENT PROJECTS</div>
+  <h2>生徒制作シミュレーター作品集</h2>
+
+  <div class="studentPanel">
+
+    <h3>高校生 × 物理 × 生成AI</h3>
+
+    <p>
+      生徒自身が物理現象について考え、
+      生成AIを活用しながら制作した
+      シミュレーターを紹介する予定です。
+    </p>
+
+    <p>
+      自分の疑問を、自分の手で検証できる教材へ。
+      先輩が制作した作品を、
+      後輩たちの学びにつなげていきます。
+    </p>
+
+    <div class="status">
+      作品掲載に向けて準備中
+    </div>
+
+  </div>
+
+</section>
+
+<section id="about">
+
+  <div class="sectionLabel">ABOUT US</div>
+  <h2>このサイトについて</h2>
+
+  <div class="aboutPanel">
+
+    <p>
+      SUZUKA PHYSICS LABは、
+      高校物理の学習と探究活動を目的とした
+      シミュレーター集です。
+    </p>
+
+    <p>
+      数式や教科書だけでは理解しにくい物理現象を、
+      自分で条件を変えながら観察することで、
+      物理の本質に迫ることを目指しています。
+    </p>
+
+    <div class="learningFlow">
+
+      <div class="flowItem">
+        <span class="flowNumber">01</span>
+        観察する
+      </div>
+
+      <div class="flowItem">
+        <span class="flowNumber">02</span>
+        疑問を持つ
+      </div>
+
+      <div class="flowItem">
+        <span class="flowNumber">03</span>
+        仮説を立てる
+      </div>
+
+      <div class="flowItem">
+        <span class="flowNumber">04</span>
+        検証する
+      </div>
+
+    </div>
+
+    <p>
+      各教材は教育用に理想化されたモデルです。
+      利用時にはモデルの前提条件にも注目してください。
+    </p>
+
+  </div>
+
+</section>
+
+</main>
+
+<footer>
+  SUZUKA PHYSICS LAB
+  <br>
+  高校物理・探究学習用デジタル教材
+  <br>
+  2026 —
+</footer>
+
+<script>
+"use strict";
+
+// ======================================
+// シミュレーターの登録
+// 新しい教材はここに追加する
+// ready: true にすると起動ボタンが有効になる
+// ======================================
+
+const simulators = [
+
+  {
+    title: "気体分子運動・熱力学",
+    category: "熱力学",
+    icon: "🌡️",
+    description:
+      "気体分子の3D熱運動、可動式ピストン、断熱・等温・定積・定圧変化を観察する。",
+    keywords:
+      "理想気体 圧力 温度 内部エネルギー 仕事 マクスウェル",
+    url: "thermodynamics/ideal-gas.html",
+    ready: false
+  },
+
+  {
+    title: "ドップラー効果",
+    category: "波動",
+    icon: "🌊",
+    description:
+      "音源や観測者の運動による波面と観測振動数の変化を観察する。",
+    keywords:
+      "音波 音速 波長 振動数",
+    url: "waves/doppler.html",
+    ready: false
+  },
+
+  {
+    title: "波の重ね合わせ・干渉",
+    category: "波動",
+    icon: "〰️",
+    description:
+      "波の重ね合わせ、位相差、定常波、節と腹、干渉を観察する。",
+    keywords: "振幅 波長 位相",
+    url: "waves/interference.html",
+    ready: false
+  },
+
+  {
+    title: "単振動・円運動",
+    category: "力学",
+    icon: "⏱️",
+    description:
+      "単振動と等速円運動の関係、変位・速度・加速度を観察する。",
+    keywords: "ばね 振り子 周期 エネルギー",
+    url: "mechanics/harmonic-motion.html",
+    ready: false
+  },
+
+  {
+    title: "電場・電位",
+    category: "電磁気",
+    icon: "⚡",
+    description:
+      "点電荷の配置による電場、電気力線、等電位線を観察する。",
+    keywords: "クーロン力 電荷 静電気",
+    url: "electromagnetism/electric-field.html",
+    ready: false
+  },
+
+  {
+    title: "ローレンツ力・荷電粒子",
+    category: "電磁気",
+    icon: "🧲",
+    description:
+      "電場・磁場の中で運動する荷電粒子の軌道を観察する。",
+    keywords: "磁場 円運動 質量分析",
+    url: "electromagnetism/lorentz-force.html",
+    ready: false
+  },
+
+  {
+    title: "交流回路・電気振動",
+    category: "電磁気",
+    icon: "🔌",
+    description:
+      "抵抗、コイル、コンデンサーによる位相差と共振を観察する。",
+    keywords: "RLC インピーダンス 共振",
+    url: "electromagnetism/ac-circuit.html",
+    ready: false
+  },
+
+  {
+    title: "万有引力・惑星運動",
+    category: "力学",
+    icon: "🪐",
+    description:
+      "人工衛星、惑星の軌道、宇宙速度、ケプラーの法則を観察する。",
+    keywords: "重力 楕円軌道 宇宙",
+    url: "mechanics/gravity.html",
+    ready: false
+  },
+
+  {
+    title: "熱機関・熱力学サイクル",
+    category: "熱力学",
+    icon: "⚙️",
+    description:
+      "カルノーサイクル、オットーサイクルなどの状態変化と熱効率を学ぶ。",
+    keywords: "エンジン 仕事 熱効率 PV",
+    url: "thermodynamics/heat-engine.html",
+    ready: false
+  },
+
+  {
+    title: "光電効果",
+    category: "原子物理",
+    icon: "💡",
+    description:
+      "光の振動数・強度と光電子の運動エネルギーの関係を観察する。",
+    keywords: "光子 電子 仕事関数 阻止電圧",
+    url: "atomic/photoelectric-effect.html",
+    ready: false
+  },
+
+  {
+    title: "特殊相対性理論",
+    category: "発展物理",
+    icon: "🚀",
+    description:
+      "時間の遅れ、長さの収縮、同時性の相対性を考える。",
+    keywords: "光速 アインシュタイン 時空",
+    url: "advanced/relativity.html",
+    ready: false
+  },
+
+  {
+    title: "量子力学・二重スリット",
+    category: "発展物理",
+    icon: "⚛️",
+    description:
+      "粒子と波動の二重性、確率分布、電子の干渉を学ぶ。",
+    keywords: "電子 確率 波動関数",
+    url: "advanced/double-slit.html",
+    ready: false
+  }
+
+];
+
+// ======================================
+// 教材一覧の表示・検索・絞り込み
+// ======================================
+
+let selectedCategory = "";
+
+const grid = document.getElementById("simGrid");
+const search = document.getElementById("search");
+
+function render() {
+
+  const query = search.value.trim().toLowerCase();
+
+  const filtered = simulators.filter(sim => {
+
+    const categoryMatch =
+      !selectedCategory ||
+      sim.category === selectedCategory;
+
+    const text = (
+      sim.title + " " +
+      sim.category + " " +
+      sim.description + " " +
+      sim.keywords
+    ).toLowerCase();
+
+    return categoryMatch && text.includes(query);
+  });
+
+  grid.replaceChildren();
+
+  document.getElementById("resultCount").textContent =
+    filtered.length + " 件の教材・開発予定作品";
+
+  for (const sim of filtered) {
+
+    const card = document.createElement("article");
+    card.className = "simCard";
+
+    card.innerHTML = `
+      <div class="thumbnail">${sim.icon}</div>
+
+      <div class="cardBody">
+
+        <div class="tag">${sim.category}</div>
+
+        <h3 class="cardTitle">${sim.title}</h3>
+
+        <div class="description">
+          ${sim.description}
+        </div>
+
+        <div class="status">
+          ${sim.ready ? "公開中" : "公開準備中"}
+        </div>
+
+        ${
+          sim.ready
+          ? `<a class="openButton"
+               href="${sim.url}">
+               シミュレーターを起動 →
+             </a>`
+          : `<span class="disabledButton">
+               COMING SOON
+             </span>`
+        }
+
+      </div>
+    `;
+
+    grid.appendChild(card);
+  }
+
+  if (filtered.length === 0) {
+
+    grid.textContent =
+      "該当する教材はありません。";
+  }
+
+}
+
+document.querySelectorAll(".category").forEach(button => {
+
+  button.addEventListener("click", () => {
+
+    selectedCategory = button.dataset.category;
+
+    document.querySelectorAll(".category")
+      .forEach(b => b.classList.remove("active"));
+
+    button.classList.add("active");
+
+    render();
+
+    document.getElementById("simulators")
+      .scrollIntoView({behavior: "smooth"});
+
+  });
+
+});
+
+document.getElementById("showAll")
+  .addEventListener("click", () => {
+
+    selectedCategory = "";
+    search.value = "";
+
+    document.querySelectorAll(".category")
+      .forEach(b => b.classList.remove("active"));
+
+    render();
+
+  });
+
+search.addEventListener("input", render);
+
+// ======================================
+// トップページの波動アニメーション
+// ======================================
+
+const canvas = document.getElementById("heroCanvas");
+const ctx = canvas.getContext("2d");
+
+let w = 0;
+let h = 0;
+
+function resize() {
+
+  const rect = canvas.getBoundingClientRect();
+
+  w = rect.width;
+  h = rect.height;
+
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+  canvas.width = Math.round(w * dpr);
+  canvas.height = Math.round(h * dpr);
+
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+const waveColors = [
+  "#38bdf8",
+  "#818cf8",
+  "#4ade80",
+  "#fb923c"
+];
+
+const reducedMotion = window.matchMedia(
+  "(prefers-reduced-motion: reduce)"
+).matches;
+
+function animate(time) {
+
+  ctx.clearRect(0, 0, w, h);
+
+  for (let j = 0; j < 4; j++) {
+
+    ctx.beginPath();
+
+    for (let x = 0; x <= w; x += 4) {
+
+      const y =
+        h / 2
+        + Math.sin(
+          x * 0.013 +
+          time * 0.0008 +
+          j * 1.5
+        ) * (35 + j * 10)
+        + Math.sin(
+          x * 0.005 -
+          time * 0.0004
+        ) * 25;
+
+      if (x === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+
+    ctx.strokeStyle = waveColors[j];
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+  }
+
+  if (!reducedMotion) {
+    requestAnimationFrame(animate);
+  }
+
+}
+
+window.addEventListener("resize", () => {
+
+  resize();
+
+  if (reducedMotion) animate(0);
+
+});
+
+render();
+resize();
+animate(0);
+
+</script>
+
+</body>
+</html>
